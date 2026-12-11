@@ -115,7 +115,7 @@
       <span id="q-progress"></span><span id="timer">用时 0:00</span>
     </div>
     <div id="q-list"></div>
-    <p style="margin-top:18px;"><button class="btn" onclick="submitExam()">提交答卷</button></p>
+    <p style="margin-top:18px;"><button id="btn-submit" class="btn" onclick="submitExam()">提交答卷</button></p>
   </section>
 
   <section id="v-result" class="card hidden">
@@ -245,6 +245,7 @@ let questions = [];
 let answers = {};
 let startTime = 0;
 let timerId = null;
+let submitting = false;
 
 let bootTimer = null;
 async function loadMeta(){
@@ -350,15 +351,26 @@ function updateTimer(){
 }
 
 async function submitExam(){
+  if(submitting) return;
   const done=Object.keys(answers).length;
   if(done<questions.length){if(!confirm(`还有 ${questions.length-done} 题未作答，确定提交吗？`))return;}
+  submitting=true;
+  const btn=document.getElementById('btn-submit');
+  btn.disabled=true; btn.textContent='提交中…';
   const duration=Math.floor((Date.now()-startTime)/1000);
   clearInterval(timerId);
   const payload={role:window._ctx.role, school:window._ctx.school, duration_sec:duration,
     answers:Object.keys(answers).map(k=>({question_id:Number(k), chosen:answers[k]}))};
-  const res=await fetch('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  const data=await res.json();
-  showResult(data,duration);
+  try{
+    const res=await fetch('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(!res.ok) throw new Error('submit failed');
+    const data=await res.json();
+    showResult(data,duration);
+  }catch(e){
+    alert('提交失败，请检查网络后重试');
+    submitting=false;
+    btn.disabled=false; btn.textContent='提交答卷';
+  }
 }
 
 function gradeOf(acc){
