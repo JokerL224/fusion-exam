@@ -352,6 +352,51 @@ def admin_records(role: Optional[str] = None, admin=Depends(require_admin)):
     return out
 
 
+@app.get("/api/admin/records/{rid}")
+def admin_record_detail(rid: int, admin=Depends(require_admin)):
+    conn = get_conn()
+    r = execute(conn, "SELECT * FROM exam_record WHERE id=?", (rid,)).fetchone()
+    if not r:
+        conn.close()
+        raise HTTPException(status_code=404, detail="记录不存在")
+    ds = json.loads(r["dim_scores"]) if r["dim_scores"] else {}
+    dim_rows = execute(conn, "SELECT code, name, advice FROM dim_map").fetchall()
+    dim_map = {d["code"]: {"name": d["name"], "advice": d["advice"]} for d in dim_rows}
+
+    dim_report = []
+    for d, st in ds.items():
+        rate = round(st["correct"] / st["total"] * 100) if st["total"] else 0
+        info = dim_map.get(d, {"name": d, "advice": ""})
+        dim_report.append({"dim": d, "name": info["name"], "correct": st["correct"],
+                           "total": st["total"], "rate": rate, "advice": info["advice"]})
+    dim_report.sort(key=lambda x: x["rate"])
+    weak = [x for x in dim_report if x["rate"] < 60]
+
+    ans_rows = execute(conn,
+        """SELECT a.question_id, a.chosen, a.correct, a.dim, q.stem, q.type, q.options, q.answer, q.level
+           FROM exam_answer a LEFT JOIN question q ON q.id=a.question_id
+           WHERE a.record_id=? ORDER BY a.question_id""", (rid,)).fetchall()
+    answers = []
+    for a in ans_rows:
+        answers.append({
+            "question_id": a["question_id"], "stem": a["stem"], "type": a["type"],
+            "level": a["level"], "dim": a["dim"], "dim_name": dim_map.get(a["dim"], {}).get("name", a["dim"]),
+            "options": json.loads(a["options"]) if a["options"] else None,
+            "answer": parse_answer(a["answer"]) if a["answer"] is not None else None,
+            "chosen": a["chosen"], "correct": a["correct"],
+        })
+    conn.close()
+
+    total = r["total"]
+    return {
+        "id": r["id"], "role": r["role"], "school": r["school"],
+        "duration_sec": r["duration_sec"], "score": r["score"], "total": total,
+        "accuracy": round(r["score"] / total * 100) if total else 0,
+        "created_at": r["created_at"],
+        "dim_report": dim_report, "weak": weak, "answers": answers,
+    }
+
+
 @app.delete("/api/admin/records/{rid}")
 def admin_del_record(rid: int, admin=Depends(require_admin)):
     conn = get_conn()

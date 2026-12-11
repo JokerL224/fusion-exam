@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """数据库连接、建表与种子数据导入（SQLite 默认；DATABASE_URL 指向 PostgreSQL/Neon 时切换）。"""
 import os, sqlite3, json, hashlib, datetime
+CN_TZ = datetime.timezone(datetime.timedelta(hours=8))
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -396,4 +397,4 @@ def init_db():
 
 
 def now_str():
-    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    return datetime.datetime.now(CN_TZ).strftime("%Y-%m-%d %H:%M:%S")
