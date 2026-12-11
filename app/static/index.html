@@ -73,6 +73,12 @@
   .ac-list li:hover{background:#eef6f1;}
   .ac-list li.none{color:var(--muted);cursor:default;}
   .hidden{display:none;}
+  .boot-tip{display:flex;align-items:center;gap:10px;background:#fbf3e6;color:#9a6b1f;border:1px solid #f0d9a8;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:14.5px;}
+  .boot-tip.err{background:#fdf3f0;color:var(--warn);border-color:#f3c4b8;}
+  .boot-tip .dot{width:9px;height:9px;border-radius:50%;background:#9a6b1f;flex:none;animation:blink 1s infinite;}
+  .boot-tip.err .dot{background:var(--warn);}
+  .boot-tip a{color:var(--green-d);font-weight:bold;}
+  @keyframes blink{50%{opacity:.25;}}
 </style>
 </head>
 <body>
@@ -89,6 +95,7 @@
 <div id="app-exam" class="wrap exam">
 
   <section id="v-start" class="card">
+    <div id="boot-tip" class="boot-tip"><span class="dot"></span><span>系统正在启动，首次打开约需 1～2 分钟，请耐心等待，不要重复刷新。</span></div>
     <h1>培训考核答题</h1>
     <p>请先选择您的身份与所在学校，开始后将依次作答 30 道题（20 道选择、10 道判断）。</p>
     <label>身份（五类人员）</label>
@@ -240,10 +247,18 @@ let startTime = 0;
 let timerId = null;
 
 async function loadMeta(){
-  const res = await fetch('/api/meta');
-  meta = await res.json();
-  const rs = document.getElementById('role-sel');
-  meta.roles.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;rs.appendChild(o);});
+  const tip=document.getElementById('boot-tip');
+  try{
+    const res = await fetch('/api/meta');
+    if(!res.ok) throw new Error('bad');
+    meta = await res.json();
+    const rs = document.getElementById('role-sel');
+    meta.roles.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;rs.appendChild(o);});
+    tip.classList.add('hidden');
+  }catch(e){
+    tip.classList.add('err');
+    tip.innerHTML='<span class="dot"></span><span>加载超时，服务可能还在唤醒（约需 1～2 分钟）。请稍等片刻后 <a href="javascript:location.reload()">点此刷新重试</a>。</span>';
+  }
 }
 
 function schoolSuggest(key){
