@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>融合教育培训答题系统</title>
+<style>
+  :root{--green:#2f7d5b;--green-d:#236047;--bg:#f5f7f5;--card:#fff;--line:#e3e8e3;--text:#233029;--muted:#6b7a70;--warn:#c0563b;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"楷体","KaiTi",serif;background:var(--bg);color:var(--text);line-height:1.7;}
+  nav{position:sticky;top:0;background:var(--green);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;}
+  nav span{font-size:18px;font-weight:bold;font-family:"黑体",sans-serif;}
+  nav .nav-right{display:flex;gap:10px;align-items:center;}
+  nav button{background:transparent;color:#fff;border:1px solid #fff;border-radius:6px;padding:6px 14px;cursor:pointer;font-family:inherit;font-size:14px;}
+  nav button.on{background:#fff;color:var(--green);}
+  .wrap{max-width:1080px;margin:24px auto;padding:0 16px;}
+  .wrap.exam{max-width:820px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;margin-bottom:20px;}
+  h1{font-family:"黑体",sans-serif;font-size:22px;color:var(--green-d);margin-bottom:16px;}
+  h2{font-size:17px;margin:16px 0 10px;}
+  label{display:block;margin:14px 0 6px;font-weight:bold;}
+  input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:15px;font-family:inherit;background:#fff;}
+  textarea{min-height:60px;}
+  .btn{display:inline-block;background:var(--green);color:#fff;border:none;border-radius:8px;padding:11px 22px;font-size:16px;font-family:inherit;cursor:pointer;}
+  .btn:hover{background:var(--green-d);}
+  .btn.ghost{background:#fff;color:var(--green);border:1px solid var(--green);}
+  .btn.sm{padding:5px 10px;font-size:13px;}
+  .btn.danger{background:var(--warn);}
+  /* 答题区 */
+  .q{padding:16px 0;border-bottom:1px dashed var(--line);}
+  .q:last-child{border-bottom:none;}
+  .qstem{font-size:15.5px;margin-bottom:10px;}
+  .opts{display:grid;gap:8px;}
+  .opt{padding:9px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:15px;}
+  .opt.sel{border-color:var(--green);background:#eef6f1;}
+  .opt b{margin-right:8px;color:var(--green-d);}
+  .meta-line{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-bottom:12px;}
+  .score-big{font-size:34px;font-weight:bold;color:var(--green-d);font-family:"黑体",sans-serif;}
+  .dim-row{margin:12px 0;}
+  .dim-head{display:flex;justify-content:space-between;font-size:15px;margin-bottom:4px;}
+  .bar{height:10px;background:#eee;border-radius:6px;overflow:hidden;}
+  .bar i{display:block;height:100%;background:var(--green);}
+  .bar i.low{background:var(--warn);}
+  .weak{border-left:4px solid var(--warn);background:#fdf3f0;padding:12px 14px;border-radius:8px;margin:10px 0;}
+  .weak h3{color:var(--warn);font-size:15px;margin-bottom:6px;}
+  .tip{color:var(--muted);font-size:13.5px;margin-top:10px;}
+  .sum{color:#1a2420;font-weight:bold;font-size:16px;line-height:1.7;}
+  .sec-title{font-size:17px;margin:20px 0 10px;color:var(--green-d);font-family:"黑体",sans-serif;}
+  .grade{display:inline-block;padding:6px 14px;border-radius:8px;font-weight:bold;font-size:15px;margin-bottom:10px;}
+  .grade.good{background:#eef6f1;color:var(--green-d);}
+  .grade.mid{background:#fbf3e6;color:#9a6b1f;}
+  .grade.low{background:#fdf3f0;color:var(--warn);}
+  .advice{border-left:4px solid var(--green);background:#f2f8f4;padding:12px 14px;border-radius:8px;margin:10px 0;}
+  .advice h3{color:var(--green-d);font-size:15px;margin-bottom:6px;}
+  .good-item{border-left:4px solid var(--line);background:#f7f9f7;padding:10px 14px;border-radius:8px;margin:8px 0;color:var(--muted);font-size:14.5px;}
+  /* 后台区 */
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;}
+  th{font-family:"黑体",sans-serif;background:#f0f5f1;}
+  .tabs{display:flex;gap:10px;margin-bottom:16px;}
+  .tabs button{border:1px solid var(--green);background:#fff;color:var(--green);border-radius:8px;padding:8px 16px;cursor:pointer;font-family:inherit;}
+  .tabs button.on{background:var(--green);color:#fff;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .stat{display:flex;gap:24px;flex-wrap:wrap;}
+  .stat div{background:#f0f5f1;border-radius:10px;padding:14px 20px;}
+  .stat b{font-size:24px;color:var(--green-d);font-family:"黑体",sans-serif;}
+  .form-row{border:1px dashed var(--line);border-radius:10px;padding:14px;margin:12px 0;}
+  .muted{color:var(--muted);font-size:13px;}
+  .opt-list{font-size:13px;color:var(--muted);}
+  .ac-wrap{position:relative;}
+  .ac-list{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:8px;margin-top:4px;list-style:none;max-height:240px;overflow:auto;z-index:20;box-shadow:0 4px 12px rgba(0,0,0,.08);}
+  .ac-list li{padding:9px 12px;cursor:pointer;font-size:15px;}
+  .ac-list li:hover{background:#eef6f1;}
+  .ac-list li.none{color:var(--muted);cursor:default;}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<nav>
+  <span>融合教育培训答题系统</span>
+  <span class="nav-right">
+    <button class="nav-btn on" data-v="exam" onclick="showView('exam')">答题考核</button>
+    <button class="nav-btn" data-v="admin" onclick="showView('admin')">后台管理</button>
+    <button id="btn-logout" class="hidden" onclick="logout()">退出登录</button>
+  </span>
+</nav>
+
+<!-- ============ 答题考核视图 ============ -->
+<div id="app-exam" class="wrap exam">
+
+  <section id="v-start" class="card">
+    <h1>培训考核答题</h1>
+    <p>请先选择您的身份与所在学校，开始后将依次作答 30 道题（20 道选择、10 道判断）。</p>
+    <label>身份（五类人员）</label>
+    <select id="role-sel"></select>
+    <label>所在学校（番禺区中小学）</label>
+    <div class="ac-wrap">
+      <input type="text" id="school-input" autocomplete="off"
+             placeholder="输入学校名称关键词；未收录也可直接填写"
+             oninput="schoolSuggest(this.value)" onfocus="schoolSuggest(this.value)">
+      <ul id="school-list" class="ac-list hidden"></ul>
+    </div>
+    <p style="margin-top:20px;"><button class="btn" onclick="startExam()">开始答题</button></p>
+  </section>
+
+  <section id="v-quiz" class="card hidden">
+    <div class="meta-line">
+      <span id="q-progress"></span><span id="timer">用时 0:00</span>
+    </div>
+    <div id="q-list"></div>
+    <p style="margin-top:18px;"><button class="btn" onclick="submitExam()">提交答卷</button></p>
+  </section>
+
+  <section id="v-result" class="card hidden">
+    <h1>答题结果与反馈</h1>
+
+    <h2 class="sec-title">一、答题情况</h2>
+    <div class="meta-line">
+      <span>正确率 <span class="score-big" id="r-acc"></span></span>
+      <span id="r-meta"></span>
+    </div>
+    <p id="r-summary-1" class="sum" style="margin-top:8px;"></p>
+
+    <h2 class="sec-title">二、学习效果分析</h2>
+    <div id="r-grade"></div>
+    <p id="r-summary-2" class="sum" style="margin:6px 0 12px;"></p>
+    <div id="r-dims"></div>
+
+    <h2 class="sec-title">三、存在薄弱的地方</h2>
+    <div id="r-weak"></div>
+
+    <h2 class="sec-title">四、后续工作改进建议</h2>
+    <div id="r-advice"></div>
+
+    <p style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn" onclick="exportReport()">导出 Word 报告</button>
+      <button class="btn ghost" onclick="location.reload()">重新答题</button>
+    </p>
+  </section>
+
+</div>
+
+<!-- ============ 后台管理视图 ============ -->
+<div id="app-admin" class="wrap hidden">
+
+  <section id="v-login" class="card" style="max-width:380px;margin:60px auto;">
+    <h1>管理员登录</h1>
+    <label>账号</label><input id="lg-user" placeholder="管理员账号">
+    <label>密码</label><input id="lg-pass" type="password" placeholder="密码">
+    <p style="margin-top:18px;"><button class="btn" onclick="login()">登录</button></p>
+  </section>
+
+  <section id="v-admin" class="hidden">
+    <div class="tabs">
+      <button class="on" data-t="data" onclick="tab('data')">答题数据</button>
+      <button data-t="bank" onclick="tab('bank')">题库管理</button>
+      <button data-t="school" onclick="tab('school')">学校管理</button>
+    </div>
+
+    <div id="t-data">
+      <div class="card">
+        <div class="stat" id="stats"></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 style="margin:0;">答题记录</h2>
+          <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <select id="export-fmt" style="width:auto;">
+              <option value="csv">CSV</option>
+              <option value="xlsx">Excel</option>
+              <option value="docx">Word</option>
+            </select>
+            <button class="btn ghost" onclick="exportRecords()">导出</button>
+            <button class="btn danger" onclick="clearRecords()">清空记录</button>
+          </span>
+        </div>
+        <table><thead><tr><th>ID</th><th>时间</th><th>身份</th><th>学校</th><th>用时</th><th>得分</th><th>正确率</th><th>操作</th></tr></thead>
+        <tbody id="records"></tbody></table>
+      </div>
+    </div>
+
+    <div id="t-bank" class="hidden">
+      <div class="card">
+        <div class="grid2">
+          <div><label>按身份筛选</label><select id="f-role" onchange="loadBank()"></select></div>
+          <div><label>按知识点筛选</label><select id="f-dim" onchange="loadBank()"></select></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>题目列表</h2>
+        <table><thead><tr><th>ID</th><th>身份</th><th>类型</th><th>知识点</th><th>题干</th><th>答案</th><th>操作</th></tr></thead>
+        <tbody id="bank-list"></tbody></table>
+      </div>
+      <div class="card">
+        <h2 id="bank-form-title">新增题目</h2>
+        <div class="form-row">
+          <div class="grid2">
+            <div><label>身份</label><select id="q-role"></select></div>
+            <div><label>类型</label><select id="q-type" onchange="toggleOpts()"><option value="choice">选择题</option><option value="judge">判断题</option></select></div>
+            <div><label>知识点</label><select id="q-dim"></select></div>
+            <div><label>层级</label><select id="q-level"><option value="识记">识记</option><option value="应用">应用</option></select></div>
+          </div>
+          <label>题干</label><textarea id="q-stem"></textarea>
+          <div id="opts-wrap">
+            <label>选项（A-D，用顿号或换行分隔）</label><textarea id="q-options" placeholder="选项一、选项二、选项三、选项四"></textarea>
+          </div>
+          <label>答案（选择题填 A/B/C/D；判断题填 正确 或 错误）</label><input id="q-answer" placeholder="如 A 或 正确">
+          <p style="margin-top:12px;">
+            <button class="btn" onclick="saveQuestion()">保存题目</button>
+            <button class="btn ghost" onclick="resetForm()">清空表单</button>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div id="t-school" class="hidden">
+      <div class="card">
+        <h2>新增学校</h2>
+        <div class="grid2">
+          <div><label>学校名称</label><input id="s-name"></div>
+          <div><label>学段</label><select id="s-stage"><option>小学</option><option>初中</option><option>九年一贯</option></select></div>
+        </div>
+        <p style="margin-top:12px;"><button class="btn" onclick="addSchool()">添加</button></p>
+      </div>
+      <div class="card">
+        <h2>学校列表</h2>
+        <table><thead><tr><th>ID</th><th>名称</th><th>学段</th><th>操作</th></tr></thead><tbody id="school-list"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ================= 前台：答题考核 ================= */
+let meta = {roles:[], schools:[]};
+let questions = [];
+let answers = {};
+let startTime = 0;
+let timerId = null;
+
+async function loadMeta(){
+  const res = await fetch('/api/meta');
+  meta = await res.json();
+  const rs = document.getElementById('role-sel');
+  meta.roles.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;rs.appendChild(o);});
+}
+
+function schoolSuggest(key){
+  const list=document.getElementById('school-list');
+  const k=key.trim();
+  if(!k){list.classList.add('hidden');return;}
+  const matched=meta.schools.filter(s=>s.name.includes(k)).slice(0,8);
+  list.innerHTML=matched.map(s=>`<li data-name="${s.name}">${s.name}</li>`).join('')
+    || `<li class="none">未找到匹配学校，可直接按当前输入提交</li>`;
+  list.classList.remove('hidden');
+}
+
+function selectSchool(name){
+  document.getElementById('school-input').value=name;
+  document.getElementById('school-list').classList.add('hidden');
+}
+
+document.getElementById('school-list').addEventListener('mousedown',e=>{
+  const li=e.target.closest('li[data-name]');
+  if(li) selectSchool(li.dataset.name);
+});
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.ac-wrap')) document.getElementById('school-list').classList.add('hidden');
+});
+
+async function startExam(){
+  const role = document.getElementById('role-sel').value;
+  const school = document.getElementById('school-input').value.trim();
+  if(!role||!school){alert('请先选择身份并填写学校');return;}
+  const res = await fetch('/api/questions?role='+encodeURIComponent(role));
+  questions = await res.json();
+  if(!questions.length){alert('该身份暂无题库');return;}
+  answers = {};
+  document.getElementById('v-start').classList.add('hidden');
+  document.getElementById('v-quiz').classList.remove('hidden');
+  renderQuestions();
+  startTime = Date.now();
+  timerId = setInterval(updateTimer, 1000);
+  window._ctx = {role, school};
+}
+
+function renderQuestions(){
+  const list = document.getElementById('q-list');
+  list.innerHTML='';
+  questions.forEach((q,idx)=>{
+    const div=document.createElement('div');div.className='q';
+    let opts='';
+    if(q.type==='choice'){
+      opts='<div class="opts">'+q.options.map((o,i)=>{
+        const L='ABCD'[i];
+        return `<div class="opt" data-q="${q.id}" data-v="${L}" onclick="pick(this)"><b>${L}</b>${o}</div>`;
+      }).join('')+'</div>';
+    }else{
+      opts='<div class="opts">'+
+        `<div class="opt" data-q="${q.id}" data-v="true" onclick="pick(this)"><b>√</b>正确</div>`+
+        `<div class="opt" data-q="${q.id}" data-v="false" onclick="pick(this)"><b>×</b>错误</div></div>`;
+    }
+    div.innerHTML=`<div class="qstem">${idx+1}. ${q.stem}</div>${opts}`;
+    list.appendChild(div);
+  });
+  updateProgress();
+}
+
+function pick(el){
+  const qid=el.dataset.q, v=el.dataset.v;
+  answers[qid]=v;
+  el.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');
+  updateProgress();
+}
+
+function updateProgress(){
+  const done=Object.keys(answers).length;
+  document.getElementById('q-progress').textContent=`已答 ${done} / ${questions.length}`;
+}
+
+function updateTimer(){
+  const s=Math.floor((Date.now()-startTime)/1000);
+  const m=Math.floor(s/60); document.getElementById('timer').textContent=`用时 ${m}:${String(s%60).padStart(2,'0')}`;
+}
+
+async function submitExam(){
+  const done=Object.keys(answers).length;
+  if(done<questions.length){if(!confirm(`还有 ${questions.length-done} 题未作答，确定提交吗？`))return;}
+  const duration=Math.floor((Date.now()-startTime)/1000);
+  clearInterval(timerId);
+  const payload={role:window._ctx.role, school:window._ctx.school, duration_sec:duration,
+    answers:Object.keys(answers).map(k=>({question_id:Number(k), chosen:answers[k]}))};
+  const res=await fetch('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await res.json();
+  showResult(data,duration);
+}
+
+function gradeOf(acc){
+  if(acc>=90) return ['good','优秀','对本课程内容掌握扎实，多数知识点能准确判断，具备较好的融合教育工作基础，可在实践中进一步深化和总结经验。'];
+  if(acc>=75) return ['good','良好','大部分课程内容已理解并能作出判断，仅有少数知识点存在偏差，结合实际巩固后即可达到熟练运用。'];
+  if(acc>=60) return ['mid','合格','课程内容基本掌握，但存在明显知识缺口，个别知识点理解不牢，需对照薄弱知识点回看课程并在工作中补练。'];
+  return ['low','待提升','课程内容掌握不足，较多题目判断错误，建议重新系统学习培训课程，并在工作中借助资源教师与同行支持逐步落实。'];
+}
+
+function showResult(data,duration){
+  document.getElementById('v-quiz').classList.add('hidden');
+  document.getElementById('v-result').classList.remove('hidden');
+  const done=Object.keys(answers).length;
+  const m=Math.floor(duration/60),s=String(duration%60).padStart(2,'0');
+  const acc=data.accuracy;
+  const roleLabel=window._ctx.role.replace(/^\d+-/,'');
+
+  document.getElementById('r-acc').textContent=acc+'%';
+  document.getElementById('r-meta').textContent=`得分 ${data.score}/${data.total}　作答 ${done}/${data.total}　用时 ${m}:${s}`;
+
+  // 一、做题情况：明确评语
+  const unanswered=data.total-done;
+  const accText = acc>=90?'答题质量优秀，绝大多数题目判断准确，发挥稳定'
+    : acc>=75?'答题质量较好，大部分题目判断准确，少数题目存在偏差'
+    : acc>=60?'答题基本达标，但仍有部分题目判断不够准确，知识掌握不够全面'
+    : '答题准确率偏低，较多题目判断错误，对课程内容的掌握尚不牢固';
+  const fillText = unanswered===0?'题目已全部作答':`尚有 ${unanswered} 题未作答`;
+  let timeNote='';
+  if(duration<120) timeNote='作答时间偏短，后续答题可留意仔细审题；';
+  else if(duration>900) timeNote='用时偏长，可在熟悉内容后提升答题效率；';
+  document.getElementById('r-summary-1').textContent=
+    `本次考核共 ${data.total} 题，${fillText}，得分 ${data.score}/${data.total}，正确率 ${acc}%，用时 ${m}:${s}。${timeNote}${accText}。`;
+
+  const [cls,label,comment]=gradeOf(acc);
+  document.getElementById('r-grade').innerHTML=
+    `<span class="grade ${cls}">${label}</span><div class="sum" style="margin-top:6px;">${comment}</div>`;
+
+  const good=data.dim_report.filter(d=>d.rate>=60);
+  const goodNames=good.map(d=>d.name).join('、');
+  const weakNames=data.weak.map(w=>w.name).join('、');
+  // 二、学习效果分析：点名掌握与偏弱知识点
+  const dimSummary = data.weak.length
+    ? `掌握较好的知识点为：${goodNames}；偏弱、需要补强的知识点为：${weakNames}。`
+    : `各知识点中，${goodNames}均达到合格水平，没有明显短板。`;
+  document.getElementById('r-summary-2').textContent=dimSummary;
+
+  document.getElementById('r-dims').innerHTML=data.dim_report.map(d=>{
+    const barCls=d.rate<60?'low':'';
+    return `<div class="dim-row"><div class="dim-head"><span>${d.name}</span><span>${d.correct}/${d.total}（${d.rate}%）</span></div>
+      <div class="bar"><i class="${barCls}" style="width:${d.rate}%"></i></div></div>`;
+  }).join('');
+
+  // 三、薄弱点：明确欠缺所在
+  const weak=document.getElementById('r-weak');
+  if(!data.weak.length){
+    weak.innerHTML='<div class="sum">各知识点正确率均达到合格水平，暂无明显薄弱环节，整体掌握情况较好。</div>';
+  }else{
+    const head=`<div class="sum" style="margin-bottom:10px;">本次考核中，以下 ${data.weak.length} 个知识点正确率低于 60%，是您需要优先补上的短板：</div>`;
+    weak.innerHTML=head+data.weak.map(w=>
+      `<div class="weak"><h3>${w.name}（${w.rate}%）</h3><div>在该知识点上仅答对 ${w.correct}/${w.total} 题，说明相关知识与做法掌握不足，日常工作中容易在此环节出问题，需重点补强。</div></div>`
+    ).join('');
+  }
+
+  // 四、改进建议：结合身份，落到具体工作动作
+  const advice=document.getElementById('r-advice');
+  const opening=data.weak.length
+    ? `结合您作为${roleLabel}的工作实际，建议把下列薄弱知识点转化为可执行的改进事项，逐项落实并定期回看进展；已掌握的知识点继续在本职工作中运用巩固。`
+    : `结合您作为${roleLabel}的工作实际，各知识点已基本达标，建议把以下做法融入日常工作持续巩固，并注意积累可与同行交流分享的经验。`;
+  const weakAdvice=data.weak.map(w=>
+    `<div class="advice"><h3>${w.name}</h3><div>${w.advice}</div></div>`
+  );
+  const goodTip=good.map(g=>
+    `<div class="good-item">${g.name}已基本掌握，建议在本职工作中继续运用，并留意总结形成可推广的做法。</div>`
+  );
+  advice.innerHTML=`<div class="sum" style="margin-bottom:10px;">${opening}</div>`+weakAdvice.join('')+goodTip.join('');
+
+  window._report = {
+    role: window._ctx.role, school: window._ctx.school, roleLabel,
+    accuracy: acc, score: data.score, total: data.total, done, duration: `${m}:${s}`,
+    summary1: document.getElementById('r-summary-1').textContent,
+    grade_label: label, grade_comment: comment,
+    summary2: dimSummary,
+    dims: data.dim_report.map(d=>({name:d.name, correct:d.correct, total:d.total, rate:d.rate})),
+    weak: data.weak.map(w=>({name:w.name, correct:w.correct, total:w.total, rate:w.rate,
+      note:`在该知识点上仅答对 ${w.correct}/${w.total} 题，说明相关知识与做法掌握不足，日常工作中容易在此环节出问题，需重点补强。`})),
+    weak_head: data.weak.length ? `本次考核中，以下 ${data.weak.length} 个知识点正确率低于 60%，是您需要优先补上的短板：`
+      : '各知识点正确率均达到合格水平，暂无明显薄弱环节，整体掌握情况较好。',
+    opening,
+    weak_advice: data.weak.map(w=>({name:w.name, advice:w.advice})),
+    good_tips: good.map(g=>`${g.name}已基本掌握，建议在本职工作中继续运用，并留意总结形成可推广的做法。`)
+  };
+}
+
+async function exportReport(){
+  if(!window._report){alert('暂无报告可导出');return;}
+  const res=await fetch('/api/export-report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(window._report)});
+  if(!res.ok){alert('导出失败，请重试');return;}
+  const blob=await res.blob();
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='融合教育培训答题反馈报告.docx';
+  document.body.appendChild(a);a.click();a.remove();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ================= 后台：管理面板 ================= */
+const DIM = {
+  INCLUSION:"融合教育核心认知", STUDENT:"特殊需要学生类型与特点", TEACHER:"教师专业素养与队伍建设",
+  IEP:"个别化教育计划实施", CURRICULUM:"课程调整与课堂优化", SUPPORT:"融合教育多元支持体系",
+  SCHOOL_MGMT:"学校制度文化与环境建设", RESOURCE:"资源教室与巡回指导", TRANSITION:"特需学生转衔服务规划"
+};
+const ROLES=["01-学校管理干部","02-特教班教师","03-资源教师","04-融合教育科任老师","05-融合教育班班主任"];
+let token = localStorage.getItem("fusion_token")||"";
+let editingId = null;
+let adminTimer = null;
+
+function authHeaders(){return {'Authorization':'Bearer '+token,'Content-Type':'application/json'};}
+
+function showView(name){
+  if(name==='exam' && adminTimer){clearInterval(adminTimer);adminTimer=null;}
+  document.getElementById('app-exam').classList.toggle('hidden', name!=='exam');
+  document.getElementById('app-admin').classList.toggle('hidden', name!=='admin');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('on', b.dataset.v===name));
+  if(name==='admin'){
+    if(token){ enterAdmin(); }
+    else{
+      document.getElementById('v-login').classList.remove('hidden');
+      document.getElementById('v-admin').classList.add('hidden');
+    }
+  }
+}
+
+async function login(){
+  const u=document.getElementById('lg-user').value.trim(), p=document.getElementById('lg-pass').value.trim();
+  const res=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+  if(!res.ok){alert('账号或密码错误');return;}
+  const d=await res.json();
+  token=d.token; localStorage.setItem('fusion_token',token);
+  enterAdmin();
+}
+
+function logout(){
+  if(adminTimer){clearInterval(adminTimer);adminTimer=null;}
+  localStorage.removeItem('fusion_token'); token='';
+  document.getElementById('v-admin').classList.add('hidden');
+  document.getElementById('v-login').classList.remove('hidden');
+  document.getElementById('btn-logout').classList.add('hidden');
+  showView('exam');
+}
+
+async function enterAdmin(){
+  const res=await fetch('/api/admin/me',{headers:authHeaders()});
+  if(!res.ok){token='';localStorage.removeItem('fusion_token');return;}
+  document.getElementById('v-login').classList.add('hidden');
+  document.getElementById('v-admin').classList.remove('hidden');
+  document.getElementById('btn-logout').classList.remove('hidden');
+  fillSelects();
+  loadStats(); loadRecords(); loadBank(); loadSchools();
+  if(adminTimer) clearInterval(adminTimer);
+  adminTimer=setInterval(()=>{
+    if(document.getElementById('v-admin').classList.contains('hidden'))return;
+    loadStats(); loadRecords();
+  },10000);
+}
+
+function fillSelects(){
+  const fr=document.getElementById('f-role'), qr=document.getElementById('q-role');
+  fr.innerHTML='<option value="">全部身份</option>'+ROLES.map(r=>`<option>${r}</option>`).join('');
+  qr.innerHTML=ROLES.map(r=>`<option>${r}</option>`).join('');
+  const fd=document.getElementById('f-dim'), qd=document.getElementById('q-dim');
+  fd.innerHTML='<option value="">全部知识点</option>'+Object.entries(DIM).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  qd.innerHTML=Object.entries(DIM).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+}
+
+function tab(t){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  ['data','bank','school'].forEach(x=>document.getElementById('t-'+x).classList.toggle('hidden',x!==t));
+}
+
+async function loadStats(){
+  const d=await (await fetch('/api/admin/stats',{headers:authHeaders()})).json();
+  document.getElementById('stats').innerHTML=
+    `<div>答题人次<br><b>${d.total_records}</b></div><div>平均正确率<br><b>${d.avg_accuracy}%</b></div>`+
+    Object.entries(d.by_role).map(([r,v])=>`<div>${r}<br><b>${v.avg_accuracy}%</b> <span class="muted">(${v.count}人次)</span></div>`).join('');
+}
+
+async function loadRecords(){
+  const rows=await (await fetch('/api/admin/records',{headers:authHeaders()})).json();
+  document.getElementById('records').innerHTML=rows.map(r=>{
+    const m=Math.floor(r.duration_sec/60),s=String(r.duration_sec%60).padStart(2,'0');
+    return `<tr><td>${r.id}</td><td>${r.created_at}</td><td>${r.role}</td><td>${r.school}</td><td>${m}:${s}</td><td>${r.score}/${r.total}</td><td>${r.accuracy}%</td>
+      <td><button class="btn sm danger" onclick="delRecord(${r.id})">删除</button></td></tr>`;
+  }).join('')||'<tr><td colspan="8" class="muted">暂无答题记录</td></tr>';
+}
+
+async function delRecord(id){
+  if(!confirm(`确定删除第 ${id} 条答题记录？该操作不可恢复。`))return;
+  const res=await fetch('/api/admin/records/'+id,{method:'DELETE',headers:authHeaders()});
+  if(res.ok){loadStats();loadRecords();}else{alert('删除失败，请重新登录');}
+}
+
+async function clearRecords(){
+  if(!confirm('确定清空全部答题记录？此操作不可恢复，建议先导出 CSV 备份。'))return;
+  const res=await fetch('/api/admin/records',{method:'DELETE',headers:authHeaders()});
+  if(res.ok){loadStats();loadRecords();}else{alert('清空失败，请重新登录');}
+}
+
+async function exportRecords(){
+  const fmt=document.getElementById('export-fmt').value;
+  const res=await fetch('/api/admin/export?format='+fmt,{headers:authHeaders()});
+  if(!res.ok){alert('导出失败，请重新登录');return;}
+  const blob=await res.blob();
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='exam_records.'+fmt;
+  document.body.appendChild(a);a.click();a.remove();
+  URL.revokeObjectURL(a.href);
+}
+
+async function loadBank(){
+  const role=document.getElementById('f-role').value, dim=document.getElementById('f-dim').value;
+  let url='/api/admin/questions?';
+  if(role)url+='role='+encodeURIComponent(role)+'&';
+  if(dim)url+='dim='+encodeURIComponent(dim);
+  const rows=await (await fetch(url,{headers:authHeaders()})).json();
+  document.getElementById('bank-list').innerHTML=rows.map(q=>{
+    const ans=typeof q.answer==='boolean'?(q.answer?'√':'×'):q.answer;
+    const opts=q.options?'<div class="opt-list">'+q.options.map((o,i)=>'ABCD'[i]+'. '+o).join('；')+'</div>':'';
+    return `<tr><td>${q.id}</td><td>${q.role}</td><td>${q.type==='choice'?'选择':'判断'}</td><td>${DIM[q.dim]||q.dim}</td>
+      <td>${q.stem}${opts}</td><td><b>${ans}</b></td>
+      <td><button class="btn sm" onclick='editQuestion(${JSON.stringify(q).replace(/'/g,"&#39;")})'>编辑</button>
+      <button class="btn sm danger" onclick="delQuestion(${q.id})">删除</button></td></tr>`;
+  }).join('')||'<tr><td colspan="7" class="muted">暂无题目</td></tr>';
+}
+
+function toggleOpts(){
+  document.getElementById('opts-wrap').style.display=document.getElementById('q-type').value==='choice'?'block':'none';
+}
+
+function resetForm(){
+  editingId=null; document.getElementById('bank-form-title').textContent='新增题目';
+  document.getElementById('q-stem').value=''; document.getElementById('q-options').value=''; document.getElementById('q-answer').value='';
+}
+
+function editQuestion(q){
+  editingId=q.id; document.getElementById('bank-form-title').textContent='编辑题目 #'+q.id;
+  document.getElementById('q-role').value=q.role; document.getElementById('q-type').value=q.type;
+  document.getElementById('q-dim').value=q.dim; document.getElementById('q-level').value=q.level;
+  document.getElementById('q-stem').value=q.stem;
+  document.getElementById('q-options').value=q.options?q.options.join('、'):'';
+  document.getElementById('q-answer').value=typeof q.answer==='boolean'?(q.answer?'正确':'错误'):q.answer;
+  toggleOpts();
+}
+
+async function saveQuestion(){
+  const type=document.getElementById('q-type').value;
+  const stem=document.getElementById('q-stem').value.trim();
+  if(!stem){alert('请填写题干');return;}
+  let options=null, answer;
+  if(type==='choice'){
+    options=document.getElementById('q-options').value.split(/[、\n,，]/).map(s=>s.trim()).filter(Boolean);
+    if(options.length!==4){alert('选择题需填写4个选项');return;}
+    answer=document.getElementById('q-answer').value.trim().toUpperCase();
+    if(!['A','B','C','D'].includes(answer)){alert('选择题答案需为 A/B/C/D');return;}
+  }else{
+    const a=document.getElementById('q-answer').value.trim();
+    answer=(a==='正确'||a==='√'||a==='true');
+  }
+  const body={role:document.getElementById('q-role').value,type,dim:document.getElementById('q-dim').value,
+    level:document.getElementById('q-level').value,stem,options,answer};
+  const url=editingId?'/api/admin/questions/'+editingId:'/api/admin/questions';
+  const method=editingId?'PUT':'POST';
+  const res=await fetch(url,{method,headers:authHeaders(),body:JSON.stringify(body)});
+  if(res.ok){alert('已保存');resetForm();loadBank();}else{alert('保存失败');}
+}
+
+async function delQuestion(id){
+  if(!confirm('确定删除该题目？'))return;
+  await fetch('/api/admin/questions/'+id,{method:'DELETE',headers:authHeaders()});
+  loadBank();
+}
+
+async function loadSchools(){
+  const rows=await (await fetch('/api/admin/schools',{headers:authHeaders()})).json();
+  document.getElementById('school-list').innerHTML=rows.map(s=>
+    `<tr><td>${s.id}</td><td>${s.name}</td><td>${s.stage||''}</td>
+    <td><button class="btn sm danger" onclick="delSchool(${s.id})">删除</button></td></tr>`).join('');
+}
+
+async function addSchool(){
+  const name=document.getElementById('s-name').value.trim();
+  if(!name){alert('请填写学校名称');return;}
+  const res=await fetch('/api/admin/schools',{method:'POST',headers:authHeaders(),
+    body:JSON.stringify({name,stage:document.getElementById('s-stage').value})});
+  if(res.ok){document.getElementById('s-name').value='';loadSchools();}else{alert('添加失败（可能已存在）');}
+}
+
+async function delSchool(id){
+  if(!confirm('确定删除该学校？'))return;
+  await fetch('/api/admin/schools/'+id,{method:'DELETE',headers:authHeaders()});
+  loadSchools();
+}
+
+loadMeta();
+</script>
+</body>
+</html>
