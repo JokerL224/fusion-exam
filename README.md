@@ -125,6 +125,13 @@
 3. Render 连接该 GitHub 仓库，按 `render.yaml` 自动构建；在环境变量中新增 `DATABASE_URL`，值为 Neon 连接串。
 4. 部署完成后，用 Render 分配的网址访问前台 `/`，后台 `/admin`；上线前改掉默认管理员密码。
 
+### 备选平台：Railway（免信用卡）
+- 若 Render 账号被风控要求绑定信用卡、无法走免费档，可改用 Railway：**免信用卡**，免费档每月 $5 用量额度，服务闲置几分钟后睡眠、下次请求唤醒，容器出站不受白名单限制，可连外部 Neon。
+- 仓库已附 `railway.json`：Nixpacks 自动识别 Python，启动命令 `cd app && uvicorn main:app --host 0.0.0.0 --port $PORT`。
+- 部署：Railway 用 GitHub 授权后连接 `fusion-exam` 仓库；在服务的 Variables 中新增 `DATABASE_URL`，值为 Neon 连接串即可。
+- 注意：Railway 新账号分 Full / Limited Trial；Limited Trial 只能建数据库、不能部署代码。注册后先确认能创建 Web 服务，若被限为 Limited 需再换平台。
+- 免费额度不滚存，适合阶段性集中考核；长期 7×24 常驻仍需付费或自有服务器。
+
 ## 七、已验证事项
 
 - 五类身份各 30 题正常拉取，前台接口不返回答案。
