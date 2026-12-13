@@ -116,6 +116,10 @@ def submit(body: SubmitBody):
     answers_out = []
     score = 0
     total = len(bank)
+    # 按全部题库初始化各知识点题数；未作答的题同样计入总数，使反馈与真实作答一一对应
+    for q in bank.values():
+        dim_scores.setdefault(q["dim"], {"correct": 0, "total": 0})
+        dim_scores[q["dim"]]["total"] += 1
     for ans in body.answers:
         q = bank.get(ans.question_id)
         if not q:
@@ -129,8 +133,6 @@ def submit(body: SubmitBody):
         if is_ok:
             score += 1
         d = q["dim"]
-        dim_scores.setdefault(d, {"correct": 0, "total": 0})
-        dim_scores[d]["total"] += 1
         if is_ok:
             dim_scores[d]["correct"] += 1
         answers_out.append((q["id"], chosen, 1 if is_ok else 0, d))

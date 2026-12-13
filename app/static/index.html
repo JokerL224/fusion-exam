@@ -72,6 +72,10 @@
   .ac-list li{padding:9px 12px;cursor:pointer;font-size:15px;}
   .ac-list li:hover{background:#eef6f1;}
   .ac-list li.none{color:var(--muted);cursor:default;}
+  .start-row{margin-top:20px;}
+  @media (max-width:640px){
+    .start-row{margin-top:220px;}
+  }
   .hidden{display:none;}
   .boot-tip{display:flex;align-items:center;gap:10px;background:#fbf3e6;color:#9a6b1f;border:1px solid #f0d9a8;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:14.5px;}
   .boot-tip.err{background:#fdf3f0;color:var(--warn);border-color:#f3c4b8;}
@@ -122,7 +126,7 @@
              oninput="schoolSuggest(this.value)" onfocus="schoolSuggest(this.value)">
       <ul id="school-list" class="ac-list hidden"></ul>
     </div>
-    <p style="margin-top:20px;"><button class="btn" onclick="startExam()">开始答题</button></p>
+    <p class="start-row"><button class="btn" onclick="startExam()">开始答题</button></p>
   </section>
 
   <section id="v-quiz" class="card hidden">
@@ -378,8 +382,14 @@ function updateTimer(){
 
 async function submitExam(){
   if(submitting) return;
-  const done=Object.keys(answers).length;
-  if(done<questions.length){if(!confirm(`还有 ${questions.length-done} 题未作答，确定提交吗？`))return;}
+  const unansweredIdx = [];
+  questions.forEach((q, idx) => { if(!(String(q.id) in answers)) unansweredIdx.push(idx+1); });
+  if(unansweredIdx.length){
+    alert(`还有 ${unansweredIdx.length} 题未作答，请完成全部题目后再提交。\n未作答：第 ${unansweredIdx.join('、')} 题`);
+    const first = document.querySelector(`.q:nth-child(${unansweredIdx[0]})`);
+    if(first) first.scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
   submitting=true;
   const btn=document.getElementById('btn-submit');
   btn.disabled=true; btn.textContent='提交中…';
@@ -438,8 +448,9 @@ function showResult(data,duration){
   const goodNames=good.map(d=>d.name).join('、');
   const weakNames=data.weak.map(w=>w.name).join('、');
   // 二、学习效果分析：点名掌握与偏弱知识点
+  const goodPart = goodNames ? `掌握较好的知识点为：${goodNames}；` : '';
   const dimSummary = data.weak.length
-    ? `掌握较好的知识点为：${goodNames}；偏弱、需要补强的知识点为：${weakNames}。`
+    ? `${goodPart}偏弱、需要补强的知识点为：${weakNames}。`
     : `各知识点中，${goodNames}均达到合格水平，没有明显短板。`;
   document.getElementById('r-summary-2').textContent=dimSummary;
 
@@ -620,7 +631,8 @@ function renderRecord(d){
   const good=d.dim_report.filter(x=>x.rate>=60);
   const goodNames=good.map(x=>x.name).join('、');
   const weakNames=d.weak.map(w=>w.name).join('、');
-  const dimSummary=d.weak.length?`掌握较好的知识点为：${goodNames}；偏弱、需要补强的知识点为：${weakNames}。`:`各知识点中，${goodNames}均达到合格水平，没有明显短板。`;
+  const goodPart = goodNames ? `掌握较好的知识点为：${goodNames}；` : '';
+  const dimSummary=d.weak.length?`${goodPart}偏弱、需要补强的知识点为：${weakNames}。`:`各知识点中，${goodNames}均达到合格水平，没有明显短板。`;
 
   const dimHtml=d.dim_report.map(x=>{
     const barCls=x.rate<60?'low':'';
