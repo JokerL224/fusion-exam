@@ -83,6 +83,31 @@ def row_to_q(r, with_answer=False):
     return q
 
 
+def _judge_is_true(raw):
+    v = parse_answer(raw)
+    if isinstance(v, bool):
+        return v
+    return str(v).strip().lower() == "true"
+
+
+def _interleave_judge(jrows):
+    """判断题按对错尽量交替排列；不改变每题答案，仅把错题均匀插入整段。"""
+    true = [r for r in jrows if _judge_is_true(r["answer"])]
+    false = [r for r in jrows if not _judge_is_true(r["answer"])]
+    n = len(true) + len(false)
+    fpos = set()
+    if false:
+        for i in range(len(false)):
+            fpos.add(round((i + 1) * n / (len(false) + 1)) - 1)
+    res, ti, fi = [], 0, 0
+    for p in range(n):
+        if p in fpos and fi < len(false):
+            res.append(false[fi]); fi += 1
+        else:
+            res.append(true[ti]); ti += 1
+    return res
+
+
 # ---------- 前台 ----------
 @app.get("/api/meta")
 def meta():
@@ -99,7 +124,10 @@ def questions(role: str):
         "SELECT * FROM question WHERE role=? ORDER BY id", (role,)
     ).fetchall()
     conn.close()
-    return [row_to_q(r, with_answer=False) for r in rows]
+    choices = [r for r in rows if r["type"] == "choice"]
+    judges = _interleave_judge([r for r in rows if r["type"] == "judge"])
+    ordered = choices + judges
+    return [row_to_q(r, with_answer=False) for r in ordered]
 
 
 @app.post("/api/submit")
